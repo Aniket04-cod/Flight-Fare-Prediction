@@ -1,16 +1,16 @@
 stages:
-  training:
-    cmd: python src/FlightPricePrediction/pipeline/Training_pipeline.py
+  train:
+    cmd: python -m src.FlightPricePrediction.pipeline.Training_pipeline
     deps:
-      - src/FlightPricePrediction/pipeline/Training_pipeline.py
-      - src/FlightPricePrediction/components/Data_ingestion.py
+      - Notebook_Experiments/Data/data.csv
+      - src/FlightPricePrediction/config.py
+      - src/FlightPricePrediction/schema.py
       - src/FlightPricePrediction/components/Data_transformation.py
       - src/FlightPricePrediction/components/Model_trainer.py
       - src/FlightPricePrediction/components/Model_evaluation.py
-
+      - src/FlightPricePrediction/pipeline/Training_pipeline.py
     outs:
-      - Artifacts/Raw_data.csv
-      - Artifacts/Test_data.csv
-      - Artifacts/Train_data.csv
-      - Artifacts/Preprocessor.pkl
-      - Artifacts/Model.pkl
+      - Artifacts/model_bundle.joblib
+    metrics:
+      - reports/benchmark.json:
+          cache: false

@@ -1,14 +1,14 @@
 import os
 import sys
-import numpy as np
+
 import pandas as pd
-from pathlib import Path
-from dataclasses import dataclass
-from src.FlightPricePrediction.logger import logging
 from sklearn.model_selection import train_test_split
-from src.FlightPricePrediction.exception import customexception
+
 from src.FlightPricePrediction.config import ARTIFACTS_DIR, DATA_PATH
+from src.FlightPricePrediction.exception import customexception
+from src.FlightPricePrediction.logger import logging
 from src.FlightPricePrediction.schema import validate
+
 
 class DataIngestionConfig:
     raw_data_path:str = str(ARTIFACTS_DIR / "Raw_data.csv")
@@ -44,4 +44,4 @@ class DataIngestion:
         
         except Exception as e:
             logging.info("Excpetion occured while ingesting the data")
-            raise customexception(e,sys)
+            raise customexception(e, sys) from e
