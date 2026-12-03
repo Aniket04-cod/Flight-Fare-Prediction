@@ -1,14 +1,28 @@
-# FROM  - the base image to use to start the build process.
-FROM python:3.8-slim-buster
+# Serves the trained model. Train first (python -m src.FlightPricePrediction.pipeline.Training_pipeline)
+# so Artifacts/model_bundle.joblib exists, then: docker build -t flight-fare . && docker run -p 8080:8080 flight-fare
+FROM python:3.11-slim
 
-# WORKDIR - sets the working directory for any RUN, CMD, ENTRYPOINT, COPY and ADD instructions that follow it in the Dockerfile.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MLFLOW_DISABLE_TELEMETRY=true
+
+# LightGBM needs the OpenMP runtime.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
+COPY requirements-serve.txt ./
+RUN pip install -r requirements-serve.txt
+COPY src ./src
 
-#COPY - copies files or directories and adds them to the filesystem of the container.
-COPY . ./
+COPY app.py ./
+COPY templates ./templates
+COPY static ./static
+COPY Artifacts/model_bundle.joblib ./Artifacts/model_bundle.joblib
 
-# RUN - executes any commands in a new layer on top of the current image and commits the results.
-RUN pip install -r requirements.txt
+RUN useradd --create-home appuser && chown -R appuser /app
+USER appuser
 
-# CMD - provides defaults for an executing container.
-CMD python app.py
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "2"]

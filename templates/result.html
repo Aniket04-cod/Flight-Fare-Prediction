@@ -3,12 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
     <title>Flight Price Prediction Result</title>
 </head>
 <body>
     <h1>Prediction Result</h1>
-    <p>The predicted flight price is: ${{ final_result }}</p>
-    <!-- You can customize the result display as needed -->
+    <p>Predicted fare for {{ query.airline.replace('_', ' ') }}, {{ query.source_city }} &rarr; {{ query.destination_city }}
+       ({{ query.travel_class }}, {{ query.days_left }} days ahead):</p>
+    <p class="price">₹{{ "{:,.0f}".format(result.price) }}</p>
+    <p>80% of similar fares fall between <b>₹{{ "{:,.0f}".format(result.low) }}</b>
+       and <b>₹{{ "{:,.0f}".format(result.high) }}</b>.</p>
+    <p class="meta">Model version {{ result.model_version }}</p>
+    <p><a href="/">Predict another fare</a></p>
 </body>
 </html>
