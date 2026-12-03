@@ -1,118 +1,168 @@
 # Flight Fare Prediction
 
-- LinkedIn [Hema Kalyan Murapaka](https://www.linkedin.com/in/hemakalyan/)
-- Medium [KalyanMurapaka274](https://medium.com/@kalyanmurapaka274)
+Predicts Indian domestic flight fares from airline, route, timing, stops, cabin
+class and how far ahead the ticket is booked. Every prediction comes with an
+**80% price range**. Behind it is a leakage-free model benchmark, MLflow
+tracking, and a validated FastAPI service.
 
-## About The Project
+<p>
+  <img src="https://img.shields.io/badge/python-3.11-blue" alt="Python 3.11">
+  <img src="https://img.shields.io/badge/scikit--learn%20%7C%20XGBoost%20%7C%20LightGBM-models-f7931e" alt="Models">
+  <img src="https://img.shields.io/badge/MLflow-tracking-0194e2" alt="MLflow">
+  <img src="https://img.shields.io/badge/FastAPI-serving-009688" alt="FastAPI">
+  <img src="https://img.shields.io/badge/tests-29%20passing-16a34a" alt="Tests">
+</p>
 
-Welcome to the Flight Fare Prediction App! This project aims to provide users with a tool to predict flight fares based on various parameters, allowing them to make informed decisions when booking air travel. The app utilizes machine learning algorithms trained on historical flight data to estimate future fares. Users can input details such as departure and arrival locations, date, and airline preferences to receive an estimated fare for their desired flight. Whether you're a frequent traveller or planning your next vacation, this app is designed to make the flight booking process more transparent and efficient. Feel free to explore, contribute, and enhance the functionality of this Flight Fare Prediction App!
+```console
+$ curl -s localhost:8080/predict -H 'content-type: application/json' -d '{
+    "airline": "Vistara", "source_city": "Delhi", "destination_city": "Mumbai",
+    "departure_time": "Morning", "arrival_time": "Afternoon", "stops": "zero",
+    "class": "Economy", "duration": 2.25, "days_left": 14 }'
+{"price":5959.17,"low":5636.71,"high":5995.64,"currency":"INR","model_version":"20261203-202456"}
+```
 
-## Built With
+## Results
 
- - Pandas
- - Numpy
- - Scikit-learn
- - Seaborn
- - Matplotlib
- - Flask
- - DVC
- - MLFlow
+Trained on the 300,153-row [Kaggle flight price dataset](https://www.kaggle.com/datasets/shubhambathwal/flight-price-prediction).
+Full report: [`reports/benchmark.md`](reports/benchmark.md), regenerated on every training run.
 
-## Getting Started
+**Model selection** used 3-fold cross-validation on the training split only:
 
-This will help you understand how you may give instructions on setting up your project locally.
-To get a local copy up and running follow these simple example steps.
+| Model | CV MAE | CV RMSE | CV R² |
+|---|---|---|---|
+| **Random Forest (selected)** | **₹1,172** | ₹2,747 | 0.9853 |
+| XGBoost (log target) | ₹1,290 | ₹2,667 | 0.9862 |
+| LightGBM (log target) | ₹1,540 | ₹3,004 | 0.9825 |
+| HistGradientBoosting (log target) | ₹1,658 | ₹3,185 | 0.9803 |
+| Ridge, one-hot (log target) | ₹4,572 | ₹7,773 | 0.8826 |
 
-## Installation Steps
+**The held-out test set** was scored once, after the model was chosen:
 
-### Option 1: Installation from GitHub
+| Metric | Random 80/20 split | Unseen flight numbers* |
+|---|---|---|
+| MAE | ₹1,097 | ₹3,035 |
+| MAPE | 7.2% | 18.6% |
+| R² | 0.9861 | 0.9386 |
+| 80% interval coverage | 79.5% | |
 
-Follow these steps to install and set up the project directly from the GitHub repository:
+\*The dataset has many rows per flight (one per booking lead time), so a
+random split lets the model partly *memorise* a flight's price level. The
+grouped split holds out 313 flight numbers entirely. It's the more honest
+estimate for a new schedule, and the gap between the two columns is the
+point of reporting both.
 
-1. **Clone the Repository**
-   - Open your terminal or command prompt.
-   - Navigate to the directory where you want to install the project.
-   - Run the following command to clone the GitHub repository:
-     ```
-     git clone https://github.com/KalyanMurapaka45/Flight-Fare-Prediction.git
-     ```
+Selection is by MAE, which is error in rupees and what a user notices.
+XGBoost has a slightly better RMSE and R², so if large errors mattered more
+than typical ones, it would be the right choice.
 
-2. **Create a Virtual Environment** (Optional but recommended)
-   - It's a good practice to create a virtual environment to manage project dependencies. Run the following command:
-     ```
-     conda create -p <Environment_Name> python==<python version> -y
-     ```
+## What changed from the original project
 
-3. **Activate the Virtual Environment** (Optional)
-   - Activate the virtual environment based on your operating system:
-       ```
-       conda activate <Environment_Name>/
-       ```
+| | Original | Now |
+|---|---|---|
+| Model selection | Best R² **on the test set**, then that same score reported | K-fold CV on train; the test set is scored once |
+| Train/test split | Ingestion returned `(test, train)`; callers unpacked `(train, test)`, so models trained on 20% of the data | Stratified 80/20, plus a flight-grouped split |
+| Target | Raw price | log(price) for linear and boosted models; fares are heavily right-skewed |
+| Encoding | Ordinal + MinMax for every model, which gives a fake order to airlines and cities | One-hot for linear models, ordinal for trees; both accept **unseen categories** (previously a crash) |
+| Models | Linear, DT, RF | + HistGradientBoosting, XGBoost, LightGBM |
+| Uncertainty | None | 10th/90th percentile LightGBM models, with coverage measured |
+| Tracking | Hard-wired to the original author's DagsHub | `MLFLOW_TRACKING_URI` (local SQLite by default); a nested run per candidate |
+| Serving | Flask `debug=True`, no validation, two pickles loaded per request, fares shown in **$** | FastAPI: Pydantic validation (422 on bad input), batch endpoint, model loaded once, ₹ with a range |
+| Portability | Windows-only data path; `class`/`classs` column mismatch (KeyError) | pathlib + env config; schema validation before training |
+| Repo hygiene | `mlruns/`, `logs/`, `__pycache__` committed; empty CI workflow | Ignored; CI runs ruff + pytest |
+| Docker | Python 3.8 (end-of-life), full dev dependencies | Python 3.11 slim, serving-only dependencies, non-root, healthcheck |
 
-4. **Install Dependencies**
-   - Navigate to the project directory:
-     ```
-     cd [project_directory]
-     ```
-   - Run the following command to install project dependencies:
-     ```
-     pip install -r requirements.txt
-     ```
+**Measured on the same test split, the original approach and this one
+are practically tied on point accuracy.** The original Random Forest has a
+slightly lower MAE (₹1,081 vs ₹1,097); this pipeline has a lower RMSE
+(₹2,682 vs ₹2,761) and a higher R² (0.9861 vs 0.9852). The improvement is not a
+better headline score. It's that the score can now be trusted (it wasn't
+used to choose the model), it's broken down by cabin class and by unseen
+flights, and every prediction comes with a calibrated range.
 
-5. **Run the Project**
-   - Start the project by running the appropriate command.
-     ```
-     python app.py
-     ```
+## Quick start
 
-6. **Access the Project**
-   - Open a web browser or the appropriate client to access the project.
-  
-<br><br>
-### Option 2: Installation from DockerHub
+```bash
+git clone https://github.com/Aniket04-cod/Flight-Fare-Prediction.git
+cd Flight-Fare-Prediction
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
 
-If you prefer to use Docker, you can install and run the project using a Docker container from DockerHub:
+python scripts/get_data.py          # Kaggle CLI, or: --file path/to/Clean_Dataset.csv
+python -m src.FlightPricePrediction.pipeline.Training_pipeline      # ~12 min on 4 cores
+uvicorn app:app --port 8080         # http://localhost:8080 (form) and /docs (API)
+```
 
-1. **Pull the Docker Image**
-   - Open your terminal or command prompt.
-   - Run the following command to pull the Docker image from DockerHub:
-     ```
-     docker pull kalyan45/flight-app
-     ```
+Add `--quick --sample 30000` for a training run that takes seconds. With
+DVC, `dvc repro` runs the same stage.
 
-2. **Run the Docker Container**
-   - Start the Docker container by running the following command, and mapping any necessary ports:
-     ```
-     docker run -p 5000:5000 kalyan45/flight-app
-     ```
+```bash
+mlflow ui --backend-store-uri sqlite:///mlflow.db    # compare runs
+docker build -t flight-fare . && docker run -p 8080:8080 flight-fare
+```
 
-3. **Access the Project**
-   - Open a web browser or the appropriate client to access the project.
+## API
 
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/predict` | One flight: `price`, `low`, `high` (80% range), `currency`, `model_version` |
+| `POST` | `/predict/batch` | Up to 1,000 flights |
+| `GET` | `/model` | Selected model, test metrics, interval coverage, data checksum |
+| `GET` | `/health` | Liveness, and whether a model is loaded |
+| `GET` | `/` | The HTML form |
+| `GET` | `/docs` | OpenAPI UI |
 
-## Contributing
+Categories are validated as enums, `duration` must be in (0, 50] hours,
+`days_left` in [1, 60], and the source city must differ from the
+destination. Invalid input returns a 422 with the reason.
 
-Contributions are what makes the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+## How training works
 
-If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
-Don't forget to give the project a star! Thanks again!
+```
+data.csv ─► validate schema ─► stratified 80/20 split
+                                  │
+             train ──► 3-fold CV × 5 candidates ──► pick lowest MAE ──► refit
+                                                                         │
+             test  ◄── scored once ◄─────────────────────────────────────┘
+             grouped-by-flight split ──► refit + score on unseen flights
+             quantile models (p10, p90) ──► 80% interval + coverage
+             original approach ──► baseline on the same split
+                                  │
+        Artifacts/model_bundle.joblib  ·  reports/benchmark.{md,json}  ·  MLflow runs
+```
 
-1. Fork the Project
-2. Create your Feature Branch
-3. Commit your Changes
-4. Push to the Branch
-5. Open a Pull Request
+## Project layout
 
-## License
+```
+app.py                                  FastAPI service + HTML form
+scripts/get_data.py                     download + validate the dataset
+src/FlightPricePrediction/
+  config.py                             paths and settings (env-overridable)
+  schema.py                             dataset validation
+  api_schema.py                         request/response models
+  components/Data_ingestion.py          load + split
+  components/Data_transformation.py     one-hot / ordinal preprocessors
+  components/Model_trainer.py           candidates, CV, quantile models
+  components/Model_evaluation.py        metrics, grouped split, MLflow, report
+  pipeline/Training_pipeline.py         end-to-end training CLI
+  pipeline/Prediction_pipeline.py       cached bundle, prediction with range
+reports/benchmark.md                    latest benchmark
+tests/                                  synthetic-data tests (no dataset needed)
+```
 
-Distributed under the MIT License. See `LICENSE.txt` for more information.
+## Testing
 
-
-## Contact
-
-Hema Kalyan Murapaka - [@kalyanmurapaka274@gmail.com](kalyanmurapaka274@gmail.com)
-
+```bash
+pytest          # 29 tests, ~10 s, synthetic data, no network
+ruff check .
+```
 
 ## Acknowledgements
 
-We'd like to extend our gratitude to all individuals and organizations who have played a role in the development and success of this project. Your support, whether through contributions, inspiration, or encouragement, has been invaluable. Thank you for being a part of our journey.
+Based on [Flight Fare Prediction](https://github.com/KalyanMurapaka45/Flight-Fare-Prediction)
+by Hema Kalyan Murapaka. This fork reworks model selection and evaluation,
+adds gradient-boosted models, prediction intervals, the FastAPI service, the
+tests and CI, and fixes the bugs listed above. Dataset:
+[Flight Price Prediction](https://www.kaggle.com/datasets/shubhambathwal/flight-price-prediction)
+by Shubham Bathwal on Kaggle.
+
+Licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).

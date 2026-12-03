@@ -1,0 +1,279 @@
+{
+  "generated_at": "2026-12-03 20:24 UTC",
+  "data": {
+    "path": "/home/user/flight-fare-prediction/Notebook_Experiments/Data/data.csv",
+    "sha256": "c27377aa4451d4427794523f3292dd2c2dc312f29c6d880aef4df1dcf1aaf7a3",
+    "rows": 300153,
+    "train_rows": 240122,
+    "test_rows": 60031
+  },
+  "protocol": {
+    "selection": "3-fold CV on train, metric MAE",
+    "quick": false
+  },
+  "candidates": [
+    {
+      "name": "ridge_onehot",
+      "cv": {
+        "mae": {
+          "mean": 4571.914666542026,
+          "std": 1.5460241434000588
+        },
+        "rmse": {
+          "mean": 7773.406790651406,
+          "std": 19.047034853532523
+        },
+        "r2": {
+          "mean": 0.8826472384339157,
+          "std": 0.0006967113457433884
+        }
+      },
+      "fit_seconds": 1.6928114891052246,
+      "params": {
+        "alpha": 1.0,
+        "copy_X": true,
+        "fit_intercept": true,
+        "positive": false,
+        "solver": "auto",
+        "tol": 0.0001,
+        "log_target": true,
+        "estimator": "Ridge"
+      }
+    },
+    {
+      "name": "random_forest",
+      "cv": {
+        "mae": {
+          "mean": 1172.47247551684,
+          "std": 4.624592527885636
+        },
+        "rmse": {
+          "mean": 2746.685224229683,
+          "std": 4.567705502754993
+        },
+        "r2": {
+          "mean": 0.9853484524674903,
+          "std": 3.757191675021841e-05
+        }
+      },
+      "fit_seconds": 32.89470362663269,
+      "params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_features": 1.0,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 2,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "n_estimators": 120,
+        "n_jobs": -1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false,
+        "log_target": false,
+        "estimator": "RandomForestRegressor"
+      }
+    },
+    {
+      "name": "hist_gradient_boosting",
+      "cv": {
+        "mae": {
+          "mean": 1658.1987610661843,
+          "std": 7.834820057115584
+        },
+        "rmse": {
+          "mean": 3184.797006053399,
+          "std": 8.966819684864685
+        },
+        "r2": {
+          "mean": 0.9803013952467557,
+          "std": 0.0001329909474585852
+        }
+      },
+      "fit_seconds": 16.60673451423645,
+      "params": {
+        "early_stopping": "auto",
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "loss": "squared_error",
+        "max_bins": 255,
+        "max_features": 1.0,
+        "max_iter": 600,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20,
+        "n_iter_no_change": 10,
+        "random_state": 42,
+        "scoring": "loss",
+        "tol": 1e-07,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false,
+        "log_target": true,
+        "estimator": "HistGradientBoostingRegressor"
+      }
+    },
+    {
+      "name": "xgboost",
+      "cv": {
+        "mae": {
+          "mean": 1290.4407552083333,
+          "std": 4.4023713885100415
+        },
+        "rmse": {
+          "mean": 2666.5882161458335,
+          "std": 6.6772772066056705
+        },
+        "r2": {
+          "mean": 0.9861902197202047,
+          "std": 0.00010210413477827771
+        }
+      },
+      "fit_seconds": 15.948670387268066,
+      "params": {
+        "objective": "reg:squarederror",
+        "colsample_bytree": 0.9,
+        "enable_categorical": false,
+        "learning_rate": 0.08,
+        "max_depth": 10,
+        "missing": NaN,
+        "n_estimators": 600,
+        "n_jobs": -1,
+        "random_state": 42,
+        "subsample": 0.9,
+        "tree_method": "hist",
+        "log_target": true,
+        "estimator": "XGBRegressor"
+      }
+    },
+    {
+      "name": "lightgbm",
+      "cv": {
+        "mae": {
+          "mean": 1540.0327997578536,
+          "std": 1.6197181982296012
+        },
+        "rmse": {
+          "mean": 3004.166249777693,
+          "std": 6.808140605348695
+        },
+        "r2": {
+          "mean": 0.9824727097716156,
+          "std": 7.126874210395173e-05
+        }
+      },
+      "fit_seconds": 19.819831609725952,
+      "params": {
+        "boosting_type": "gbdt",
+        "colsample_bytree": 0.9,
+        "importance_type": "split",
+        "learning_rate": 0.06,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 900,
+        "n_jobs": -1,
+        "num_leaves": 127,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 0.9,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 1,
+        "verbose": -1,
+        "log_target": true,
+        "estimator": "LGBMRegressor"
+      }
+    }
+  ],
+  "selected_model": "random_forest",
+  "test": {
+    "mae": 1096.8598533038,
+    "rmse": 2681.5309474071705,
+    "mape": 0.07178160408343545,
+    "r2": 0.9860715894289905
+  },
+  "by_class": {
+    "Business": {
+      "mae": 2115.3075417173377,
+      "rmse": 4327.22711086438,
+      "mape": 0.037218503129471676,
+      "r2": 0.8899174658374935,
+      "rows": 18698
+    },
+    "Economy": {
+      "mae": 636.1399714187124,
+      "rmse": 1404.560397743924,
+      "mape": 0.08741707360263838,
+      "r2": 0.8594950964444448,
+      "rows": 41333
+    }
+  },
+  "by_airline": {
+    "AirAsia": {
+      "mae": 670.6967079938281,
+      "rmse": 1706.564211859331,
+      "mape": 0.12479829751291409,
+      "r2": 0.6675677718004049,
+      "rows": 3159
+    },
+    "Air_India": {
+      "mae": 777.4184411553874,
+      "rmse": 1993.6665776557973,
+      "mape": 0.05889391019538826,
+      "r2": 0.9909229979489089,
+      "rows": 16136
+    },
+    "GO_FIRST": {
+      "mae": 470.42325318711465,
+      "rmse": 1327.6283951855362,
+      "mape": 0.06559162199329818,
+      "r2": 0.7301662734027028,
+      "rows": 4696
+    },
+    "Indigo": {
+      "mae": 762.3117565030877,
+      "rmse": 1490.098590459053,
+      "mape": 0.13206714999637134,
+      "r2": 0.7998244914425805,
+      "rows": 8617
+    },
+    "SpiceJet": {
+      "mae": 684.4826001094258,
+      "rmse": 1544.4735358669614,
+      "mape": 0.09103875713294309,
+      "r2": 0.7255423185469123,
+      "rows": 1868
+    },
+    "Vistara": {
+      "mae": 1609.3084518445073,
+      "rmse": 3574.169683616136,
+      "mape": 0.05276737355715261,
+      "r2": 0.980650771491213,
+      "rows": 25555
+    }
+  },
+  "unseen_flights": {
+    "mae": 3034.84646829264,
+    "rmse": 5570.641642738752,
+    "mape": 0.18558086794198467,
+    "r2": 0.9386453701203996,
+    "test_rows": 54964,
+    "test_flights": 313,
+    "overlapping_flights": 0
+  },
+  "interval": {
+    "coverage": 0.7949226233112892,
+    "mean_width": 6666.352772974315
+  },
+  "baseline": {
+    "model": "RandomForestRegressor (original)",
+    "mae": 1080.5250109220447,
+    "rmse": 2760.783278015504,
+    "mape": 0.06971527261911378,
+    "r2": 0.985236118026569
+  },
+  "duration_seconds": 144.3
+}
