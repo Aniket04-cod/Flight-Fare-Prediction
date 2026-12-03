@@ -7,6 +7,7 @@ import mlflow.sklearn
 from urllib.parse import urlparse
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 from src.FlightPricePrediction.utils.utils import load_object
+from src.FlightPricePrediction.config import MLFLOW_EXPERIMENT, MLFLOW_TRACKING_URI
 
 
 class ModelEvaluation:
@@ -29,11 +30,11 @@ class ModelEvaluation:
 
             model=load_object(model_path)
 
-            mlflow.set_registry_uri("https://dagshub.com/HemaKalyan45/Flight-Fare-Prediction.mlflow")
-                        
+            # Previously hard-wired to the original author's DagsHub registry.
+            mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+            mlflow.set_experiment(MLFLOW_EXPERIMENT)
+
             tracking_url_type_store = urlparse(mlflow.get_tracking_uri()).scheme
-            
-            print(tracking_url_type_store)
 
             with mlflow.start_run():
 
@@ -53,9 +54,11 @@ class ModelEvaluation:
                     # There are other ways to use the Model Registry, which depends on the use case,
                     # please refer to the doc for more information:
                     # https://mlflow.org/docs/latest/model-registry.html#api-workflow
-                    mlflow.sklearn.log_model(model, "Model", registered_model_name="ml_model")
+                    mlflow.sklearn.log_model(model, name="Model", registered_model_name="ml_model",
+                                             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE)
                 else:
-                    mlflow.sklearn.log_model(model, "Model")
+                    mlflow.sklearn.log_model(model, name="Model",
+                                             serialization_format=mlflow.sklearn.SERIALIZATION_FORMAT_CLOUDPICKLE)
             
         except Exception as e:
             raise e

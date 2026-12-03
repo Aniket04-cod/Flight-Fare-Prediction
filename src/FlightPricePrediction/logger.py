@@ -1,18 +1,22 @@
-import os
 import logging
-from datetime import datetime 
+from datetime import datetime
+
+from src.FlightPricePrediction.config import LOG_DIR
 
 LOG_FILE = f"{datetime.now().strftime('%Y_%m_%d_%H_%M_%S')}.log"
+LOG_FILEPATH = LOG_DIR / LOG_FILE
 
-log_path = os.path.join(os.getcwd(), "logs")
 
-os.makedirs(log_path, exist_ok=True)
+class _LazyFileHandler(logging.FileHandler):
+    """Creates logs/ on the first record, not on import (the API and tests
+    used to leave an empty log file behind for every process)."""
 
-LOG_FILEPATH = os.path.join(log_path, LOG_FILE)
+    def _open(self):
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        return super()._open()
 
-logging.basicConfig(level = logging.INFO, 
-                    filename = LOG_FILEPATH, 
-                    format = "[%(asctime)s] %(lineno)d %(name)s - %(levelname)s - %(message)s")
 
-if __name__ == "__main__":
-    logging.info("This is a test log message")
+_handler = _LazyFileHandler(LOG_FILEPATH, delay=True, encoding="utf-8")
+_handler.setFormatter(logging.Formatter("[%(asctime)s] %(lineno)d %(name)s - %(levelname)s - %(message)s"))
+
+logging.basicConfig(level=logging.INFO, handlers=[_handler])

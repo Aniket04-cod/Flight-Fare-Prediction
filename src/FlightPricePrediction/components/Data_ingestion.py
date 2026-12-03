@@ -7,11 +7,13 @@ from dataclasses import dataclass
 from src.FlightPricePrediction.logger import logging
 from sklearn.model_selection import train_test_split
 from src.FlightPricePrediction.exception import customexception
+from src.FlightPricePrediction.config import ARTIFACTS_DIR, DATA_PATH
+from src.FlightPricePrediction.schema import validate
 
 class DataIngestionConfig:
-    raw_data_path:str = os.path.join("Artifacts","Raw_data.csv")
-    train_data_path:str = os.path.join("Artifacts","Train_data.csv")
-    test_data_path:str = os.path.join("Artifacts","Test_data.csv")
+    raw_data_path:str = str(ARTIFACTS_DIR / "Raw_data.csv")
+    train_data_path:str = str(ARTIFACTS_DIR / "Train_data.csv")
+    test_data_path:str = str(ARTIFACTS_DIR / "Test_data.csv")
 
 class DataIngestion:
     def __init__(self):
@@ -20,8 +22,8 @@ class DataIngestion:
     def initiate_data_ingestion(self):
         logging.info("Data ingestion started")
         try:
-            data = pd.read_csv("Notebook_Experiments\Data\data.csv")
-            logging.info("Read the Data from the csv file")
+            data = validate(pd.read_csv(DATA_PATH))
+            logging.info(f"Read and validated {len(data)} rows from {DATA_PATH}")
 
             os.makedirs(os.path.dirname(os.path.join(self.ingestion_config.raw_data_path)), exist_ok=True)
             data.to_csv(self.ingestion_config.raw_data_path, index=False)
@@ -36,7 +38,9 @@ class DataIngestion:
             logging.info("Created the train and test data files")
             logging.info("Data ingestion completed")
 
-            return (self.ingestion_config.test_data_path, self.ingestion_config.train_data_path)
+            # Was returned as (test, train) while every caller unpacks
+            # (train, test) - so models were fitted on the 20% split.
+            return (self.ingestion_config.train_data_path, self.ingestion_config.test_data_path)
         
         except Exception as e:
             logging.info("Excpetion occured while ingesting the data")

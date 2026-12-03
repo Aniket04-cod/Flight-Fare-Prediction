@@ -56,7 +56,7 @@ class CustomData:
                     'stops':[self.stops],
                     'arrival_time':[self.arrival_time],
                     'destination_city':[self.destination_city],
-                    'classs':[self.classs],
+                    'class':[self.classs],
                     'duration':[self.duration],
                     'days_left':[self.days_left]
                 }

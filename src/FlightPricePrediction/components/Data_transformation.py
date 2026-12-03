@@ -10,6 +10,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder,MinMaxScaler,OrdinalEncoder
 from src.FlightPricePrediction.utils.utils import save_object
+from src.FlightPricePrediction.schema import normalise_columns
 
 @dataclass
 class DataTransformationConfig:
@@ -26,7 +27,7 @@ class DataTransformation:
             logging.info('Data Transformation initiated')
             
             # Define which columns should be ordinal-encoded and which should be scaled
-            categorical_cols = ['airline', 'source_city', 'departure_time', 'stops', 'arrival_time', 'destination_city', 'classs']
+            categorical_cols = ['airline', 'source_city', 'departure_time', 'stops', 'arrival_time', 'destination_city', 'class']
             numerical_cols = ['duration', 'days_left']
 
             airline_cat = ['SpiceJet', 'AirAsia', 'Vistara', 'GO_FIRST', 'Indigo','Air_India']
@@ -76,13 +77,15 @@ class DataTransformation:
             preprocessing_obj = self.get_data_transformation()
             
             target_column_name = 'price'
-            drop_columns = [target_column_name,	'Unnamed: 0']
+            train_df = normalise_columns(train_df)
+            test_df = normalise_columns(test_df)
+            drop_columns = [c for c in (target_column_name, 'Unnamed: 0', 'flight') if c in train_df.columns]
             
-            input_feature_train_df = train_df.drop(columns=drop_columns,axis=1)
+            input_feature_train_df = train_df.drop(columns=drop_columns)
             target_feature_train_df=train_df[target_column_name]
             
             
-            input_feature_test_df=test_df.drop(columns=drop_columns,axis=1)
+            input_feature_test_df=test_df.drop(columns=drop_columns)
             target_feature_test_df=test_df[target_column_name]
             
             input_feature_train_arr=preprocessing_obj.fit_transform(input_feature_train_df)
